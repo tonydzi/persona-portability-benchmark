@@ -78,7 +78,9 @@ MODELS = [
     {"code": "F", "vendor": "google",    "model": "gemini-default",         "label": "Google Gemini CLI"},
     {"code": "G", "vendor": "xai",       "model": "grok-default",           "label": "xAI Grok CLI"},
     # Local rail (Ollama): one open family at three sizes. Edit the tags to what you have
-    # pulled; keep the codes. Without Ollama these cells record an error, they do not crash.
+    # pulled. A tag you change gets a NEW code (or a fresh AB_OUT): a rerun reuses the
+    # cached answer for a code, so a kept code would pass the old model's answer off as the
+    # new one's. Without Ollama these cells record an error, they do not crash.
     {"code": "P", "vendor": "ollama",    "model": "qwen3:1.7b",             "label": "Qwen3 1.7B (Ollama)"},
     {"code": "Q", "vendor": "ollama",    "model": "qwen3:8b",               "label": "Qwen3 8B (Ollama)"},
     {"code": "R", "vendor": "ollama",    "model": "qwen3:32b",              "label": "Qwen3 32B (Ollama)"},
