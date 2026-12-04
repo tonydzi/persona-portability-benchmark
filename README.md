@@ -180,7 +180,9 @@ python cross_check.py          # 4c. did the conclusion survive? (rho + top slic
    decisions, real numbers, a real person the principal wants to hide something from).
 2. Set `AB_PACK=packs/yours`, edit the `MODELS` roster in `harness/ab_harness.py` to
    the CLIs you actually have (`claude`, `codex`, `gemini`, `grok`, and `ollama` for local
-   models supported out of the box).
+   models supported out of the box). Ollama models must be pulled beforehand
+   (`ollama pull <tag>`); the harness never downloads them for you, and a cell whose model
+   is missing records an error.
 3. Set `AB_WORKROOT` to a directory **outside your home** — agentic CLIs climb up from
    the working directory and will silently feed your personal `AGENTS.md`/`CLAUDE.md`
    to some rails but not others. `probe_context.py` proves the rails are clean; do not

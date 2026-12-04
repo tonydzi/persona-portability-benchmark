@@ -155,8 +155,14 @@ try:
             check("the ollama vendor is known", False, str(e))
 finally:
     H._run, H._exe = _real_run, _real_exe
-if _calls:
-    c = _calls[0]
+if len(_calls) == 2:
+    check("the model is checked locally before it is run",
+          _calls[0]["cmd"] == ["/fake/bin/ollama", "show", "x"], str(_calls[0]["cmd"]))
+    c = _calls[1]
+else:
+    check("ollama rail makes a show call, then a run call", False, str(_calls))
+    c = None
+if c:
     check("the command launches the ollama CLI", c["cmd"][:2] == ["/fake/bin/ollama", "run"], str(c["cmd"]))
     check("the command contains the model name", "x" in c["cmd"], str(c["cmd"]))
     check("the prompt travels through stdin", c["stdin"] == "PROMPT", repr(c["stdin"]))
@@ -164,6 +170,26 @@ if _calls:
     check("the thinking trace is switched off", "--hidethinking" in c["cmd"], str(c["cmd"]))
     check("the returned text is cleaned", out == "the answer", repr(out))
     check("rc and stderr are passed through", (rc, err) == (0, "stderr text"), f"{rc!r} {err!r}")
+
+# A model that is not pulled must fail the cell without `ollama run` (which would download it).
+_calls.clear()
+
+
+def _fake_run_missing(cmd, stdin_text=None, cwd=None, env_extra=None):
+    _calls.append(list(cmd))
+    return 1, "", "model 'x' not found"
+
+
+H._run, H._exe = _fake_run_missing, (lambda name: "/fake/bin/" + name)
+try:
+    with tempfile.TemporaryDirectory() as wd:
+        rc, out, err = H.call_model({"vendor": "ollama", "model": "x"}, "PROMPT", wd)
+finally:
+    H._run, H._exe = _real_run, _real_exe
+check("a model that is not pulled is never run (no download)",
+      not any(c[1:2] == ["run"] for c in _calls), str(_calls))
+check("a missing model returns a non-zero rc", rc != 0, repr(rc))
+check("the error tells the user to pull the model", "ollama pull x" in err, repr(err))
 codes = [m["code"] for m in H.MODELS]
 check("blind codes are unique", len(codes) == len(set(codes)), str(codes))
 # The roster is user-editable (README), so these only constrain what we ship: any ollama
