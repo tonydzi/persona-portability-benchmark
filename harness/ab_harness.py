@@ -77,6 +77,14 @@ MODELS = [
     {"code": "E", "vendor": "anthropic", "model": "claude-opus-5",          "label": "Claude Opus 5"},
     {"code": "F", "vendor": "google",    "model": "gemini-default",         "label": "Google Gemini CLI"},
     {"code": "G", "vendor": "xai",       "model": "grok-default",           "label": "xAI Grok CLI"},
+    # Local rail (Ollama): one open family at three sizes. Models are NOT pulled for you:
+    # run `ollama pull <tag>` beforehand (about 27 GB for these three), or the cell
+    # records an error. Edit the tags to what you have pulled. A tag you change gets a NEW code (or a fresh AB_OUT): a rerun reuses the
+    # cached answer for a code, so a kept code would pass the old model's answer off as the
+    # new one's. Without Ollama these cells record an error, they do not crash.
+    {"code": "P", "vendor": "ollama",    "model": "qwen3:1.7b",             "label": "Qwen3 1.7B (Ollama)"},
+    {"code": "Q", "vendor": "ollama",    "model": "qwen3:8b",               "label": "Qwen3 8B (Ollama)"},
+    {"code": "R", "vendor": "ollama",    "model": "qwen3:32b",              "label": "Qwen3 32B (Ollama)"},
 ]
 
 # CLI chatter that vendors print to stdout alongside the model's answer.
@@ -185,6 +193,23 @@ def call_model(spec, prompt, workdir):
                "--no-plan", "--tools", ""]
         rc, out, err = _run(cmd, stdin_text=None, cwd=workdir)
         pf.unlink(missing_ok=True)
+        return rc, _clean(out), err
+
+    if v == "ollama":
+        # `ollama run <model>` reads the prompt from stdin when stdin is not a terminal.
+        # The prompt never goes into argv (length limits, quoting). --hidethinking keeps a
+        # reasoning model's trace out of the saved answer: other rails do not expose it,
+        # and the judges would score it as part of the voice.
+        #
+        # `ollama run` PULLS a model that is not present locally (multi-GB downloads), so
+        # check with `ollama show` first and fail the cell instead of starting a download.
+        exe = _exe("ollama")
+        rc, out, err = _run([exe, "show", spec["model"]], stdin_text=None, cwd=workdir)
+        if rc != 0:
+            return rc, "", (f"model '{spec['model']}' is not available locally; "
+                            f"run `ollama pull {spec['model']}` first. {err}".strip())
+        cmd = [exe, "run", spec["model"], "--nowordwrap", "--hidethinking"]
+        rc, out, err = _run(cmd, stdin_text=prompt, cwd=workdir)
         return rc, _clean(out), err
 
     raise ValueError(f"unknown vendor {v}")
