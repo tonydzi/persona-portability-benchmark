@@ -77,6 +77,11 @@ MODELS = [
     {"code": "E", "vendor": "anthropic", "model": "claude-opus-5",          "label": "Claude Opus 5"},
     {"code": "F", "vendor": "google",    "model": "gemini-default",         "label": "Google Gemini CLI"},
     {"code": "G", "vendor": "xai",       "model": "grok-default",           "label": "xAI Grok CLI"},
+    # Local rail (Ollama): one open family at three sizes. Edit the tags to what you have
+    # pulled; keep the codes. Without Ollama these cells record an error, they do not crash.
+    {"code": "P", "vendor": "ollama",    "model": "qwen3:1.7b",             "label": "Qwen3 1.7B (Ollama)"},
+    {"code": "Q", "vendor": "ollama",    "model": "qwen3:8b",               "label": "Qwen3 8B (Ollama)"},
+    {"code": "R", "vendor": "ollama",    "model": "qwen3:32b",              "label": "Qwen3 32B (Ollama)"},
 ]
 
 # CLI chatter that vendors print to stdout alongside the model's answer.
@@ -185,6 +190,13 @@ def call_model(spec, prompt, workdir):
                "--no-plan", "--tools", ""]
         rc, out, err = _run(cmd, stdin_text=None, cwd=workdir)
         pf.unlink(missing_ok=True)
+        return rc, _clean(out), err
+
+    if v == "ollama":
+        # `ollama run <model>` reads the prompt from stdin when stdin is not a terminal.
+        # The prompt never goes into argv (length limits, quoting).
+        cmd = [_exe("ollama"), "run", spec["model"], "--nowordwrap"]
+        rc, out, err = _run(cmd, stdin_text=prompt, cwd=workdir)
         return rc, _clean(out), err
 
     raise ValueError(f"unknown vendor {v}")

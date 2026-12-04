@@ -132,6 +132,46 @@ try:
 except Exception:
     check("garbage raises an error instead of returning emptiness", True)
 
+print("== 9. the Ollama (local model) rail, with a faked _run (no model, 0 tokens) ==")
+import tempfile  # noqa: E402
+
+_calls = []
+
+
+def _fake_run(cmd, stdin_text=None, cwd=None, env_extra=None):
+    _calls.append({"cmd": list(cmd), "stdin": stdin_text, "cwd": cwd})
+    return 0, "Warning: True color is off\n  the answer  \n", "stderr text"
+
+
+_real_run, _real_exe = H._run, H._exe
+H._run = _fake_run
+H._exe = lambda name: "/fake/bin/" + name
+try:
+    with tempfile.TemporaryDirectory() as wd:
+        try:
+            rc, out, err = H.call_model({"vendor": "ollama", "model": "x"}, "PROMPT", wd)
+        except ValueError as e:
+            rc, out, err = None, None, None
+            check("the ollama vendor is known", False, str(e))
+finally:
+    H._run, H._exe = _real_run, _real_exe
+if _calls:
+    c = _calls[0]
+    check("the command launches the ollama CLI", c["cmd"][:2] == ["/fake/bin/ollama", "run"], str(c["cmd"]))
+    check("the command contains the model name", "x" in c["cmd"], str(c["cmd"]))
+    check("the prompt travels through stdin", c["stdin"] == "PROMPT", repr(c["stdin"]))
+    check("the prompt is not in the arguments", "PROMPT" not in c["cmd"], str(c["cmd"]))
+    check("the returned text is cleaned", out == "the answer", repr(out))
+    check("rc and stderr are passed through", (rc, err) == (0, "stderr text"), f"{rc!r} {err!r}")
+codes = [m["code"] for m in H.MODELS]
+check("blind codes are unique", len(codes) == len(set(codes)), str(codes))
+check("the original roster A-G is unchanged",
+      codes[:7] == list("ABCDEFG") and [m["vendor"] for m in H.MODELS[:7]] ==
+      ["anthropic", "anthropic", "anthropic", "openai", "anthropic", "google", "xai"])
+check("the ollama roster entries use new letters outside A-G",
+      all(m["code"] not in "ABCDEFG" for m in H.MODELS if m["vendor"] == "ollama")
+      and any(m["vendor"] == "ollama" for m in H.MODELS))
+
 print()
 if WARNS:
     print(f"YELLOW: {len(WARNS)} warnings -> {', '.join(WARNS)}")
