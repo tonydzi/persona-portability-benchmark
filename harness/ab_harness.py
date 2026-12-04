@@ -194,8 +194,10 @@ def call_model(spec, prompt, workdir):
 
     if v == "ollama":
         # `ollama run <model>` reads the prompt from stdin when stdin is not a terminal.
-        # The prompt never goes into argv (length limits, quoting).
-        cmd = [_exe("ollama"), "run", spec["model"], "--nowordwrap"]
+        # The prompt never goes into argv (length limits, quoting). --hidethinking keeps a
+        # reasoning model's trace out of the saved answer: other rails do not expose it,
+        # and the judges would score it as part of the voice.
+        cmd = [_exe("ollama"), "run", spec["model"], "--nowordwrap", "--hidethinking"]
         rc, out, err = _run(cmd, stdin_text=prompt, cwd=workdir)
         return rc, _clean(out), err
 

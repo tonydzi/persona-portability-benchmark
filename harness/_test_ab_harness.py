@@ -161,16 +161,15 @@ if _calls:
     check("the command contains the model name", "x" in c["cmd"], str(c["cmd"]))
     check("the prompt travels through stdin", c["stdin"] == "PROMPT", repr(c["stdin"]))
     check("the prompt is not in the arguments", "PROMPT" not in c["cmd"], str(c["cmd"]))
+    check("the thinking trace is switched off", "--hidethinking" in c["cmd"], str(c["cmd"]))
     check("the returned text is cleaned", out == "the answer", repr(out))
     check("rc and stderr are passed through", (rc, err) == (0, "stderr text"), f"{rc!r} {err!r}")
 codes = [m["code"] for m in H.MODELS]
 check("blind codes are unique", len(codes) == len(set(codes)), str(codes))
-check("the original roster A-G is unchanged",
-      codes[:7] == list("ABCDEFG") and [m["vendor"] for m in H.MODELS[:7]] ==
-      ["anthropic", "anthropic", "anthropic", "openai", "anthropic", "google", "xai"])
-check("the ollama roster entries use new letters outside A-G",
-      all(m["code"] not in "ABCDEFG" for m in H.MODELS if m["vendor"] == "ollama")
-      and any(m["vendor"] == "ollama" for m in H.MODELS))
+# The roster is user-editable (README), so these only constrain what we ship: any ollama
+# entry must not reuse the letters of the original roster A-G.
+check("ollama entries use new letters outside A-G",
+      all(m["code"] not in "ABCDEFG" for m in H.MODELS if m["vendor"] == "ollama"))
 
 print()
 if WARNS:
