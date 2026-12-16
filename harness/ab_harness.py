@@ -48,10 +48,15 @@ TIMEOUT = int(os.environ.get("AB_TIMEOUT", "900"))
 # Set AB_WORKROOT outside your home.
 WORKROOT = Path(os.environ.get("AB_WORKROOT") or (Path(tempfile.gettempdir()) / "ab-workroot"))
 _home = Path(os.path.expanduser("~")).resolve()
-if _home in WORKROOT.resolve().parents:
+# On Windows the default temp dir lives under home (AppData/Local/Temp), so the
+# unset default lands inside home there even though it is /tmp on Linux.
+WORKROOT_INSIDE_HOME = _home == WORKROOT.resolve() or _home in WORKROOT.resolve().parents
+if WORKROOT_INSIDE_HOME:
     print(f"[WARNING] WORKROOT ({WORKROOT}) sits inside your home directory: "
           f"agentic CLIs may pick up your personal instruction files. "
-          f"Set AB_WORKROOT outside home and verify with probe_context.py.", file=sys.stderr)
+          f"A real run will refuse to start; set AB_WORKROOT outside home "
+          f"(for example C:/ab-workroot on Windows) and verify with probe_context.py.",
+          file=sys.stderr)
 
 # Kill switches for the personal substrate on the Claude rail (verified by probe_context.py).
 # Without them Claude Code receives your CLAUDE.md + MEMORY.md + skill list while external
@@ -287,6 +292,13 @@ def main():
     ap.add_argument("--force", action="store_true", help="re-request even if the file exists")
     ap.add_argument("--workers", type=int, default=4)
     args = ap.parse_args()
+
+    if WORKROOT_INSIDE_HOME:
+        print(f"error: WORKROOT ({WORKROOT}) is inside your home directory; "
+              f"refusing to run model CLIs from under home. Set AB_WORKROOT "
+              f"outside home (for example C:/ab-workroot on Windows, "
+              f"/tmp/ab-workroot on Linux) and re-run.", file=sys.stderr)
+        return 2
 
     models = MODELS
     if args.only:

@@ -54,7 +54,7 @@ cd harness
 python _test_ab_harness.py
 python _test_slip_probe.py
 ```
-Expected: the first exits `0` and ends with `GREEN: all checks passed` (a `YELLOW: WORKROOT is not inside the home directory` warning appears when `AB_WORKROOT` is unset, which is fine for offline checks). The second exits `0` and ends with `ALL PASS`. To check a published number, open the matching file in `results/` (`2026-08-03-run.md`, `2026-10-29-run.md`, `2026-10-29-slip-probe.md`) and compare it with the table in this README. The raw model transcripts are not published.
+Expected: the first exits `0` and ends with `GREEN: all checks passed` (a `YELLOW: WORKROOT is inside the home directory` warning appears whenever the working directory resolves inside home -- typical on Windows with `AB_WORKROOT` unset, since the default temp folder lives under home there -- which is fine for offline checks, but a real run then refuses to start until `AB_WORKROOT` is set outside home). The second exits `0` and ends with `ALL PASS`. To check a published number, open the matching file in `results/` (`2026-08-03-run.md`, `2026-10-29-run.md`, `2026-10-29-slip-probe.md`) and compare it with the table in this README. The raw model transcripts are not published.
 
 ### Uninstall / rollback
 Delete the cloned folder, plus the folder you set as `AB_WORKROOT` and any `results/out` output. The harness changes nothing else on the machine.
