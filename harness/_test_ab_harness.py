@@ -101,8 +101,18 @@ check("rejected output is stored in _rejected instead of vanishing", "_rejected"
 print("== 6. the working directory sits outside home ==")
 home = Path(os.path.expanduser("~")).resolve()
 wr = H.WORKROOT.resolve()
-warn("WORKROOT is not inside the home directory (set AB_WORKROOT outside home)",
+warn("WORKROOT is inside the home directory (set AB_WORKROOT outside home)",
      home not in wr.parents and wr != home, f"{wr} vs {home}")
+check("the harness flags a WORKROOT inside home",
+      H.WORKROOT_INSIDE_HOME == (home in wr.parents or wr == home),
+      f"flag={H.WORKROOT_INSIDE_HOME} {wr} vs {home}")
+_saved_flag, _saved_argv = H.WORKROOT_INSIDE_HOME, sys.argv
+try:
+    H.WORKROOT_INSIDE_HOME = True
+    sys.argv = ["ab_harness.py"]
+    check("a real run refuses a WORKROOT inside home (exit 2)", H.main() == 2)
+finally:
+    H.WORKROOT_INSIDE_HOME, sys.argv = _saved_flag, _saved_argv
 check("CODEX_HOME is isolated for Codex", "CODEX_HOME" in src)
 check("the personal substrate is switched off for Claude",
       "CLAUDE_CODE_DISABLE_CLAUDE_MDS" in src)
